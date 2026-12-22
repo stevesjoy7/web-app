@@ -1,6 +1,8 @@
 from flask import Flask, render_template, request, redirect, url_for
-import mysql.connector
+import psycopg2
+import os
 app = Flask(__name__)
+DATABASE_URL = os.environ.get("DATABASE_URL")
 
 
 @app.route("/")
@@ -14,16 +16,13 @@ def login():
     if request.method == 'POST':
         username = request.form['name']
         password = request.form['password']
-        con = mysql.connector.connect(
-            host="localhost",
-            user="root",
-            password="1234",
-            database="students_login"
-        )
+        con = psycopg2.connect(DATABASE_URL)
         cursor = con.cursor()
         cursor.execute(
             "SELECT * from students WHERE name=%s AND password=%s", (username, password))
         user = cursor.fetchone()
+        cursor.close()
+        con.close()
         if user:
             return render_template("dashboard.html")
         else:
@@ -38,12 +37,7 @@ def Signup():
 
         username = request.form['name']
         password = request.form['password']
-        con = mysql.connector.connect(
-            host="localhost",
-            user="root",
-            password="1234",
-            database="students_login"
-        )
+        con = psycopg2.connect(DATABASE_URL)
         cursor = con.cursor()
         query = """
             INSERT INTO students (name, password)
@@ -57,4 +51,5 @@ def Signup():
     return render_template("signup.html")
 
 
-app.run(debug=True)
+if __name__ == "__main__":
+    app.run(debug=True)
